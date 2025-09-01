@@ -5,7 +5,7 @@ from .models import Task, Project, TaskHistory, ChangeType, Role
 from .schemas_db import TaskCreate, TaskPatch, TaskOut
 import json
 
-router = APIRouter(prefix="/tasks", tags=["tasks"])
+router = APIRouter()
 
 @router.get("", response_model=list[TaskOut])
 def list_tasks(project_id: int, db: Session = Depends(get_db)):

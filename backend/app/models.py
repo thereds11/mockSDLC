@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import String, Text, Enum, ForeignKey, Integer, DateTime, func
+from sqlalchemy import Column, JSON, String, Text, Enum, ForeignKey, Integer, DateTime, func
 from .db import Base
 import enum
 
@@ -58,3 +58,13 @@ class TaskHistory(Base):
     after: Mapped[str] = mapped_column(Text)
 
     task: Mapped[Task] = relationship(back_populates="history")
+
+class RunEvent(Base):
+    __tablename__ = "runevents"
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id"), nullable=True, index=True)
+    agent = Column(String, nullable=False)
+    event_type = Column(String, nullable=False)
+    payload = Column(JSON, nullable=False)
+    timestamp = Column(DateTime(timezone=True), server_default=func.now(), index=True)

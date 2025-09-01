@@ -4,7 +4,7 @@ from .db import get_db
 from .models import Project
 from .schemas_db import ProjectCreate, ProjectOut
 
-router = APIRouter(prefix="/projects", tags=["projects"])
+router = APIRouter()
 
 @router.post("", response_model=ProjectOut, status_code=201)
 def create_project(payload: ProjectCreate, db: Session = Depends(get_db)):
