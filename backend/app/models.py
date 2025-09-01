@@ -1,0 +1,60 @@
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import String, Text, Enum, ForeignKey, Integer, DateTime, func
+from .db import Base
+import enum
+
+class ProjectStatus(str, enum.Enum):
+    NEW = "New"
+    IN_PROGRESS = "InProgress"
+    IN_REVIEW = "InReview"
+    DONE = "Done"
+
+class TaskPriority(str, enum.Enum):
+    LOW = "Low"; MEDIUM = "Medium"; HIGH = "High"
+
+class TaskStatus(str, enum.Enum):
+    BACKLOG = "Backlog"; IN_PROGRESS = "InProgress"; IN_QA = "InQA"; DONE = "Done"
+
+class Role(str, enum.Enum):
+    PM="pm"; ARCHITECT="architect"; DESIGNER="designer"; DEVELOPER="developer"; QA="qa"
+
+class Project(Base):
+    __tablename__ = "projects"
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    client_requirements: Mapped[str] = mapped_column(Text)
+    status: Mapped[ProjectStatus] = mapped_column(Enum(ProjectStatus), default=ProjectStatus.NEW, index=True)
+    created_at: Mapped["DateTime"] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped["DateTime"] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    tasks: Mapped[list["Task"]] = relationship(back_populates="project", cascade="all, delete-orphan")
+
+class Task(Base):
+    __tablename__ = "tasks"
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text)
+    priority: Mapped[TaskPriority] = mapped_column(Enum(TaskPriority), default=TaskPriority.MEDIUM, index=True)
+    order: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[TaskStatus] = mapped_column(Enum(TaskStatus), default=TaskStatus.BACKLOG, index=True)
+    assignee: Mapped[Role] = mapped_column(Enum(Role), default=Role.DEVELOPER, index=True)
+    created_at: Mapped["DateTime"] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped["DateTime"] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    project: Mapped[Project] = relationship(back_populates="tasks")
+    history: Mapped[list["TaskHistory"]] = relationship(back_populates="task", cascade="all, delete-orphan")
+
+class ChangeType(str, enum.Enum):
+    STATUS="status"; ASSIGNEE="assignee"; FIELD="field"
+
+class TaskHistory(Base):
+    __tablename__ = "task_history"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"), index=True)
+    at: Mapped["DateTime"] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    by_role: Mapped[Role] = mapped_column(Enum(Role))
+    change_type: Mapped[ChangeType] = mapped_column(Enum(ChangeType))
+    before: Mapped[str] = mapped_column(Text)
+    after: Mapped[str] = mapped_column(Text)
+
+    task: Mapped[Task] = relationship(back_populates="history")
