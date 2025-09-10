@@ -1,8 +1,8 @@
-"""create core tables
+"""init schema
 
-Revision ID: 1c51803c0b82
+Revision ID: 861959616013
 Revises: 
-Create Date: 2025-09-01 13:06:52.717686
+Create Date: 2025-09-10 08:58:37.103341
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '1c51803c0b82'
+revision: str = '861959616013'
 down_revision: Union[str, None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -24,13 +24,39 @@ def upgrade() -> None:
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('title', sa.String(length=200), nullable=False),
     sa.Column('client_requirements', sa.Text(), nullable=False),
-    sa.Column('status', sa.Enum('NEW', 'IN_PROGRESS', 'IN_REVIEW', 'DONE', name='projectstatus'), nullable=False),
+    sa.Column('status', sa.Enum('NEW', 'CLARIFYING', 'PLANNING', 'IN_PROGRESS', 'IN_REVIEW', 'DONE', name='projectstatus'), nullable=False),
+    sa.Column('is_active', sa.Boolean(), nullable=False),
+    sa.Column('current_phase', sa.String(length=50), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_projects_id'), 'projects', ['id'], unique=False)
     op.create_index(op.f('ix_projects_status'), 'projects', ['status'], unique=False)
+    op.create_table('clarification_messages',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('project_id', sa.Integer(), nullable=False),
+    sa.Column('sender', sa.String(length=20), nullable=False),
+    sa.Column('content', sa.Text(), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.ForeignKeyConstraint(['project_id'], ['projects.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_clarification_messages_id'), 'clarification_messages', ['id'], unique=False)
+    op.create_index(op.f('ix_clarification_messages_project_id'), 'clarification_messages', ['project_id'], unique=False)
+    op.create_table('runevents',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('project_id', sa.Integer(), nullable=True),
+    sa.Column('agent', sa.String(), nullable=False),
+    sa.Column('event_type', sa.String(), nullable=False),
+    sa.Column('payload', sa.JSON(), nullable=False),
+    sa.Column('timestamp', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True),
+    sa.ForeignKeyConstraint(['project_id'], ['projects.id'], ),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_runevents_id'), 'runevents', ['id'], unique=False)
+    op.create_index(op.f('ix_runevents_project_id'), 'runevents', ['project_id'], unique=False)
+    op.create_index(op.f('ix_runevents_timestamp'), 'runevents', ['timestamp'], unique=False)
     op.create_table('tasks',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('project_id', sa.Integer(), nullable=False),
@@ -38,8 +64,12 @@ def upgrade() -> None:
     sa.Column('description', sa.Text(), nullable=False),
     sa.Column('priority', sa.Enum('LOW', 'MEDIUM', 'HIGH', name='taskpriority'), nullable=False),
     sa.Column('order', sa.Integer(), nullable=False),
-    sa.Column('status', sa.Enum('BACKLOG', 'IN_PROGRESS', 'IN_QA', 'DONE', name='taskstatus'), nullable=False),
+    sa.Column('status', sa.Enum('BACKLOG', 'IN_PROGRESS', 'IN_QA', 'DONE', 'BLOCKED', name='taskstatus'), nullable=False),
     sa.Column('assignee', sa.Enum('PM', 'ARCHITECT', 'DESIGNER', 'DEVELOPER', 'QA', name='role'), nullable=False),
+    sa.Column('estimated_hours', sa.Float(), nullable=False),
+    sa.Column('actual_hours', sa.Float(), nullable=False),
+    sa.Column('dependencies', sa.Text(), nullable=False),
+    sa.Column('acceptance_criteria', sa.Text(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.ForeignKeyConstraint(['project_id'], ['projects.id'], ondelete='CASCADE'),
@@ -50,6 +80,18 @@ def upgrade() -> None:
     op.create_index(op.f('ix_tasks_priority'), 'tasks', ['priority'], unique=False)
     op.create_index(op.f('ix_tasks_project_id'), 'tasks', ['project_id'], unique=False)
     op.create_index(op.f('ix_tasks_status'), 'tasks', ['status'], unique=False)
+    op.create_table('task_comments',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('task_id', sa.Integer(), nullable=False),
+    sa.Column('author_role', sa.Enum('PM', 'ARCHITECT', 'DESIGNER', 'DEVELOPER', 'QA', name='role'), nullable=False),
+    sa.Column('content', sa.Text(), nullable=False),
+    sa.Column('comment_type', sa.String(length=50), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.ForeignKeyConstraint(['task_id'], ['tasks.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_task_comments_id'), 'task_comments', ['id'], unique=False)
+    op.create_index(op.f('ix_task_comments_task_id'), 'task_comments', ['task_id'], unique=False)
     op.create_table('task_history',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('task_id', sa.Integer(), nullable=False),
@@ -69,12 +111,22 @@ def downgrade() -> None:
     # ### commands auto generated by Alembic - please adjust! ###
     op.drop_index(op.f('ix_task_history_task_id'), table_name='task_history')
     op.drop_table('task_history')
+    op.drop_index(op.f('ix_task_comments_task_id'), table_name='task_comments')
+    op.drop_index(op.f('ix_task_comments_id'), table_name='task_comments')
+    op.drop_table('task_comments')
     op.drop_index(op.f('ix_tasks_status'), table_name='tasks')
     op.drop_index(op.f('ix_tasks_project_id'), table_name='tasks')
     op.drop_index(op.f('ix_tasks_priority'), table_name='tasks')
     op.drop_index(op.f('ix_tasks_id'), table_name='tasks')
     op.drop_index(op.f('ix_tasks_assignee'), table_name='tasks')
     op.drop_table('tasks')
+    op.drop_index(op.f('ix_runevents_timestamp'), table_name='runevents')
+    op.drop_index(op.f('ix_runevents_project_id'), table_name='runevents')
+    op.drop_index(op.f('ix_runevents_id'), table_name='runevents')
+    op.drop_table('runevents')
+    op.drop_index(op.f('ix_clarification_messages_project_id'), table_name='clarification_messages')
+    op.drop_index(op.f('ix_clarification_messages_id'), table_name='clarification_messages')
+    op.drop_table('clarification_messages')
     op.drop_index(op.f('ix_projects_status'), table_name='projects')
     op.drop_index(op.f('ix_projects_id'), table_name='projects')
     op.drop_table('projects')

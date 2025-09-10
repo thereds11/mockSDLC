@@ -52,3 +52,51 @@ export const getManifest = (project_id: number, run_id: string) => req<any[]>(`/
 export const zipUrl = (project_id: number, run_id: string) => `${API_BASE}/artifacts/projects/${project_id}/runs/${run_id}/zip`;
 
 export const wsEventsUrl = (project_id: number) => `${API_BASE.replace(/^http/, "ws")}/ws/events?project_id=${project_id}`;
+
+// Enhanced Workflow APIs
+export const startEnhancedWorkflow = (project_id: number) =>
+  req<any>(`/api/projects/${project_id}/workflow/start`, { method: "POST" });
+
+export const getWorkflowStatus = (project_id: number) =>
+  req<any>(`/api/projects/${project_id}/workflow/status`);
+
+export const getActiveProject = () => req<any>(`/api/projects/active`);
+
+export const stopWorkflow = (project_id: number) =>
+  req<any>(`/api/projects/${project_id}/workflow/stop`, { method: "POST" });
+
+// Clarification APIs
+export const pmAskClarification = (project_id: number) =>
+  req<any>(`/api/projects/${project_id}/clarification/ask`, { method: "POST" });
+
+export const clientRespondClarification = (project_id: number, content: string) =>
+  req<any>(`/api/projects/${project_id}/clarification/respond`, {
+    method: "POST",
+    body: JSON.stringify({ project_id, sender: "client", content })
+  });
+
+export const getClarificationMessages = (project_id: number) =>
+  req<any[]>(`/api/projects/${project_id}/clarification/messages`);
+
+export const finalizeClarification = (project_id: number) =>
+  req<any>(`/api/projects/${project_id}/clarification/finalize`, { method: "POST" });
+
+// Collaboration APIs
+export const addTaskComment = (task_id: number, author_role: string, content: string, comment_type = "general") =>
+  req<any>(`/api/tasks/${task_id}/comments`, {
+    method: "POST",
+    body: JSON.stringify({ task_id, author_role, content, comment_type })
+  });
+
+export const getTaskComments = (task_id: number) =>
+  req<any[]>(`/api/tasks/${task_id}/comments`);
+
+export const getCollaborationActivity = (project_id: number, limit = 50) =>
+  req<any[]>(`/api/projects/${project_id}/collaboration/activity?limit=${limit}`);
+
+// Delivery APIs
+export const getDeliveryStatus = (project_id: number) =>
+  req<any>(`/api/projects/${project_id}/delivery/status`);
+
+export const prepareDelivery = (project_id: number) =>
+  req<any>(`/api/projects/${project_id}/delivery/prepare`, { method: "POST" });

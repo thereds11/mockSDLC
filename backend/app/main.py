@@ -7,6 +7,9 @@ from .routers_projects import router as projects_router
 from .routers_tasks import router as tasks_router
 from .routers_events import router as events_router
 from .routers_agents import router as agents_router
+from .routers_clarification import router as clarification_router
+from .routers_collaboration import router as collaboration_router
+from .routers_enhanced_workflow import router as enhanced_workflow_router
 from .llm_client import ollama
 from .routers_runs import router as runs_router
 from .routers_artifacts import router as artifacts_router
@@ -51,6 +54,9 @@ app.include_router(projects_router, prefix="/projects", tags=["projects"])
 app.include_router(tasks_router, prefix="/tasks", tags=["tasks"])
 app.include_router(events_router, prefix="/events", tags=["events"])
 app.include_router(agents_router, prefix="/agents", tags=["agents"])
+app.include_router(clarification_router, prefix="/api", tags=["clarification"])
+app.include_router(collaboration_router, prefix="/api", tags=["collaboration"])
+app.include_router(enhanced_workflow_router, prefix="/api", tags=["enhanced-workflow"])
 app.include_router(runs_router, prefix="/runs", tags=["runs"])
 app.include_router(artifacts_router, prefix="/artifacts", tags=["artifacts"])
 app.include_router(runs_history_router, prefix="/runs", tags=["runs-history"])  # history and details under /runs

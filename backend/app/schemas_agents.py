@@ -38,6 +38,19 @@ class DevOutput(BaseModel):
     summary: str
     artifacts: List[CodeArtifact] = Field(default_factory=list)
 
+# ---------- Designer ----------
+class DesignAsset(BaseModel):
+    name: str                   # e.g. "Login Page Wireframe"
+    asset_type: str            # e.g. "wireframe", "mockup", "component", "style-guide"
+    description: str           # Description of the design asset
+    specifications: Dict[str, Any] = Field(default_factory=dict)  # Design specifications
+
+class DesignOutput(BaseModel):
+    summary: str
+    design_system: Optional[Dict[str, Any]] = Field(default_factory=dict)  # Colors, fonts, spacing
+    assets: List[DesignAsset] = Field(default_factory=list)
+    ui_guidelines: List[str] = Field(default_factory=list)
+
 # ---------- QA ----------
 class TestCase(BaseModel):
     id: str
